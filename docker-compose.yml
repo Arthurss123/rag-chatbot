@@ -1,0 +1,28 @@
+# docker-compose.yml
+# Uso: docker-compose up --build
+
+services:
+  rag-chatbot:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      # Monta data/ e vectorstore/ do host no container
+      # Isso permite adicionar PDFs e reindexar sem rebuildar a imagem
+      - ./data:/app/data
+      - ./vectorstore:/app/vectorstore
+      # Cache do modelo de embedding persiste entre runs
+      - huggingface_cache:/app/.cache/huggingface
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  huggingface_cache:
